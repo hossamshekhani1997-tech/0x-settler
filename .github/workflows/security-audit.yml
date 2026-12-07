@@ -1,0 +1,54 @@
+name: focused security tests
+
+on:
+  push:
+    branches:
+      - security-audit-focused-tests
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-chain-receiver-factory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+
+      - name: Install solc 0.8.34
+        run: forge build -- src/chains/Mainnet/TakerSubmitted.sol
+        env:
+          FOUNDRY_SOLC_VERSION: 0.8.34
+
+      - name: Install dependencies
+        run: git submodule update --recursive --init
+
+      - name: Build MultiCall
+        run: forge build -- src/multicall/MultiCall.sol
+        env:
+          FOUNDRY_EVM_VERSION: london
+          FOUNDRY_OPTIMIZER_RUNS: 1000000
+          FOUNDRY_SOLC_VERSION: 0.8.28
+
+      - name: Build CrossChainReceiverFactory
+        run: forge build -- src/CrossChainReceiverFactory.sol
+        env:
+          FOUNDRY_EVM_VERSION: london
+          FOUNDRY_OPTIMIZER_RUNS: 1000000
+          FOUNDRY_SOLC_VERSION: 0.8.34
+
+      - name: Run existing CrossChainReceiverFactory tests
+        run: forge test --skip 'src/*' --skip 'test/integration/*' --skip 'test/0.8.25/*' --mp test/unit/CrossChainReceiverFactory.t.sol -vv
+
+      - name: Run focused security regression tests
+        run: forge test --skip 'src/*' --skip 'test/integration/*' --skip 'test/0.8.25/*' --mp test/security/CrossChainReceiverFactorySecurity.t.sol -vv
