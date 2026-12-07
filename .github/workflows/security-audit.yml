@@ -5,6 +5,9 @@ on:
     branches:
       - security-audit-focused-tests
   workflow_dispatch:
+  pull_request:
+    branches:
+      - master
 
 permissions:
   contents: read
