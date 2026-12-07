@@ -701,6 +701,10 @@ contract CrossChainReceiverFactory is ICrossChainReceiverFactory, MultiCallConte
     }
 
     function _verifySimpleSignature(bytes32 signingHash, bytes calldata rvs, address owner_) private view {
+        // ecrecover returns address(0) for an invalid signature. Never allow that
+        // sentinel to authenticate when ownership has been renounced.
+        if (owner_ == address(0)) revert InvalidSigner();
+
         assembly ("memory-safe") {
             if xor(0x40, rvs.length) {
                 mstore(callvalue(), 0x4e487b71) // selector for `Panic(uint256)`
