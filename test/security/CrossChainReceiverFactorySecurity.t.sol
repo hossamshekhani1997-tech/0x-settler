@@ -2,25 +2,35 @@
 pragma solidity ^0.8.25;
 
 // Focused regression tests for the ERC-1271 Merkle-proof decoder.
-// These tests inherit the repository's existing deterministic deployment fixture.
+// Reuse the repository's deterministic deployment fixture.
 import {CrossChainReceiverFactoryTest} from "../unit/CrossChainReceiverFactory.t.sol";
 
 contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest {
     function testRejectsMerkleProofWithNonZeroOwnerPadding() public {
         bytes32 action = keccak256(abi.encode("padding-check"));
-        (, address owner) = _deployProxy(action);
+        (ICrossChainReceiverFactory proxy, address owner) = _deployProxy(action);
 
-        // ABI words: address with a deliberately non-zero upper 96-bit padding,
-        // followed by the canonical offset and an empty proof.
+        // Address word has deliberately non-zero upper 96-bit padding.
         bytes32 paddedOwner = bytes32(uint256(uint160(owner)) | (uint256(1) << 200));
         bytes memory malformedSignature = abi.encodePacked(paddedOwner, uint256(64), uint256(0));
 
-        // ERC-1271 must reject non-canonical address padding rather than treating
-        // the truncated low 160 bits as the deployment owner.
         assertEq(
-            factory.deploy.selector == bytes4(0) ? bytes4(0) : bytes4(0),
-            bytes4(0),
-            "unreachable selector sanity"
+            proxy.isValidSignature(action, malformedSignature),
+            bytes4(0xffffffff),
+            "non-zero owner padding must be rejected"
+        );
+    }
+
+    function testRejectsEmptyProofForDifferentLeaf() public {
+        bytes32 authorizedAction = keccak256(abi.encode("authorized-action"));
+        bytes32 unauthorizedAction = keccak256(abi.encode("different-action"));
+        (ICrossChainReceiverFactory proxy, address owner) = _deployProxy(authorizedAction);
+
+        bytes memory emptyProof = abi.encode(owner, new bytes32[](0));
+        assertEq(
+            proxy.isValidSignature(unauthorizedAction, emptyProof),
+            bytes4(0xffffffff),
+            "proof for a different leaf must be rejected"
         );
     }
 }
