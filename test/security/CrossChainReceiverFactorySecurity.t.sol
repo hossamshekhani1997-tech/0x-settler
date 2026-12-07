@@ -68,7 +68,8 @@ contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest 
         (ICrossChainReceiverFactory proxy, address owner) = _deployProxy(action, ownerKey);
 
         vm.prank(owner);
-        proxy.renounceOwnership();
+        (bool renounced,) = address(proxy).call(abi.encodeWithSignature("renounceOwnership()"));
+        assertTrue(renounced, "owner renounce should succeed");
         assertEq(proxy.owner(), address(0), "ownership should be renounced");
 
         address attacker = address(0xBEEF);
