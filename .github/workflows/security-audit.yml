@@ -20,6 +20,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install solc 0.8.34
+        run: forge build -- src/chains/Mainnet/TakerSubmitted.sol
+        env:
+          FOUNDRY_SOLC_VERSION: 0.8.34
+
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
