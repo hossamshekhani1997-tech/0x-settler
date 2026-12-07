@@ -1,0 +1,29 @@
+name: focused security tests
+
+on:
+  push:
+    branches:
+      - security-audit-focused-tests
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-chain-receiver-factory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+
+      - name: Run existing CrossChainReceiverFactory tests
+        run: forge test --skip 'src/*' --skip 'test/integration/*' --skip 'test/0.8.25/*' --mp test/unit/CrossChainReceiverFactory.t.sol -vv
+
+      - name: Run focused security regression tests
+        run: forge test --skip 'src/*' --skip 'test/integration/*' --skip 'test/0.8.25/*' --mp test/security/CrossChainReceiverFactorySecurity.t.sol -vv
