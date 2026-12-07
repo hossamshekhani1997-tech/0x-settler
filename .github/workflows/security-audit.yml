@@ -4,10 +4,10 @@ on:
   push:
     branches:
       - security-audit-focused-tests
-  workflow_dispatch:
   pull_request:
     branches:
       - master
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,15 +20,15 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install solc 0.8.34
-        run: forge build -- src/chains/Mainnet/TakerSubmitted.sol
-        env:
-          FOUNDRY_SOLC_VERSION: 0.8.34
-
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.5.1
+
+      - name: Install solc 0.8.34
+        run: forge build -- src/chains/Mainnet/TakerSubmitted.sol
+        env:
+          FOUNDRY_SOLC_VERSION: 0.8.34
 
       - name: Run existing CrossChainReceiverFactory tests
         run: forge test --skip 'src/*' --skip 'test/integration/*' --skip 'test/0.8.25/*' --mp test/unit/CrossChainReceiverFactory.t.sol -vv
