@@ -5,6 +5,7 @@ pragma solidity ^0.8.25;
 // Reuse the repository's deterministic deployment fixture.
 import {CrossChainReceiverFactoryTest} from "../unit/CrossChainReceiverFactory.t.sol";
 import {ICrossChainReceiverFactory} from "src/interfaces/ICrossChainReceiverFactory.sol";
+import {IMultiCall} from "src/multicall/MultiCallContext.sol";
 
 contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest {
     function testRejectsMerkleProofWithNonZeroOwnerPadding() public {
