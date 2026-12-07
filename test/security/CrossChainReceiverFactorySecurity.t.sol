@@ -61,4 +61,30 @@ contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest 
             "proof for a different leaf must be rejected"
         );
     }
+
+    function testRejectsUnsignedMetaTxAfterOwnershipRenounced() public {
+        uint256 ownerKey = uint256(keccak256(abi.encode("renounce-owner")));
+        bytes32 action = keccak256(abi.encode("renounced-owner"));
+        (ICrossChainReceiverFactory proxy, address owner) = _deployProxy(action, ownerKey);
+
+        vm.prank(owner);
+        proxy.renounceOwnership();
+        assertEq(proxy.owner(), address(0), "ownership should be renounced");
+
+        address attacker = address(0xBEEF);
+        vm.deal(address(proxy), 1 ether);
+
+        IMultiCall.Call[] memory calls = new IMultiCall.Call[](1);
+        calls[0].target = payable(attacker);
+        calls[0].value = 1 ether;
+        calls[0].revertPolicy = IMultiCall.RevertPolicy.REVERT;
+
+        // An invalid zeroed signature recovers address(0). It must not be
+        // accepted as authorization after the owner has been renounced.
+        bytes memory invalidSignature = new bytes(64);
+        vm.expectRevert();
+        proxy.metaTx(calls, 0, 0, block.timestamp + 1 days, invalidSignature);
+
+        assertEq(attacker.balance, 0, "unsigned metaTx must not transfer proxy funds");
+    }
 }
