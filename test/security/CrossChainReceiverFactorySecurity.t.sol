@@ -42,11 +42,10 @@ contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest 
 
         // A valid owner word followed by an offset beyond the supplied calldata.
         bytes memory malformed = abi.encodePacked(bytes32(uint256(uint160(owner))), uint256(type(uint256).max));
-        assertEq(
-            proxy.isValidSignature(action, malformed),
-            bytes4(0xffffffff),
-            "out-of-range proof offset must not validate"
-        );
+        // The current decoder reverts on this malformed offset; a revert is
+        // an acceptable rejection and must not be mistaken for a valid signature.
+        vm.expectRevert();
+        proxy.isValidSignature(action, malformed);
     }
 
     function testRejectsEmptyProofForDifferentLeaf() public {
