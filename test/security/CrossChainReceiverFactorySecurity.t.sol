@@ -4,6 +4,7 @@ pragma solidity ^0.8.25;
 // Focused regression tests for the ERC-1271 Merkle-proof decoder.
 // Reuse the repository's deterministic deployment fixture.
 import {CrossChainReceiverFactoryTest} from "../unit/CrossChainReceiverFactory.t.sol";
+import {ICrossChainReceiverFactory} from "src/interfaces/ICrossChainReceiverFactory.sol";
 
 contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest {
     function testRejectsMerkleProofWithNonZeroOwnerPadding() public {
