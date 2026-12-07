@@ -22,6 +22,33 @@ contract CrossChainReceiverFactorySecurityTest is CrossChainReceiverFactoryTest 
         );
     }
 
+    function testRejectsTruncatedMerkleSignature() public {
+        bytes32 action = keccak256(abi.encode("truncated-signature"));
+        (ICrossChainReceiverFactory proxy,) = _deployProxy(action);
+
+        // The Merkle signature format requires at least the ABI head for
+        // (address owner, bytes32[] proof). A short payload must not validate.
+        bytes memory truncated = hex"1234567890abcdef";
+        assertEq(
+            proxy.isValidSignature(action, truncated),
+            bytes4(0xffffffff),
+            "truncated signature must be rejected"
+        );
+    }
+
+    function testRejectsMerkleSignatureWithOutOfRangeProofOffset() public {
+        bytes32 action = keccak256(abi.encode("bad-proof-offset"));
+        (ICrossChainReceiverFactory proxy, address owner) = _deployProxy(action);
+
+        // A valid owner word followed by an offset beyond the supplied calldata.
+        bytes memory malformed = abi.encodePacked(bytes32(uint256(uint160(owner))), uint256(type(uint256).max));
+        assertEq(
+            proxy.isValidSignature(action, malformed),
+            bytes4(0xffffffff),
+            "out-of-range proof offset must not validate"
+        );
+    }
+
     function testRejectsEmptyProofForDifferentLeaf() public {
         bytes32 authorizedAction = keccak256(abi.encode("authorized-action"));
         bytes32 unauthorizedAction = keccak256(abi.encode("different-action"));
